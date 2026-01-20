@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sai Sundar Murali Sala | Data Scientist</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- VARIABLES & RESET --- */
+        :root {
+            --bg-color: #030305;
+            --card-bg: rgba(255, 255, 255, 0.02);
+            --card-border: rgba(255, 255, 255, 0.05);
+            --primary: #00f260; 
+            --secondary: #0575E6;
+            --accent-glow: rgba(0, 242, 96, 0.5); /* Increased glow */
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            scroll-behavior: smooth;
+            cursor: none;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        #scroll-progress {
+            position: fixed; top: 0; left: 0; height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            width: 0%; z-index: 99999;
+        }
+
+        /* --- CURSOR --- */
+        #cursor-dot, #cursor-outline {
+            position: fixed; top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        #cursor-dot { width: 8px; height: 8px; background-color: var(--primary); box-shadow: 0 0 10px var(--primary); }
+        #cursor-outline {
+            width: 40px; height: 40px;
+            border: 2px solid var(--primary); /* Made border more visible */
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+
+        /* --- BACKGROUND --- */
+        #canvas-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 15% 50%, rgba(5, 117, 230, 0.1), transparent 25%),
+                        radial-gradient(circle at 85% 30%, rgba(0, 242, 96, 0.08), transparent 25%);
+        }
+
+        h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; color: #fff; }
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .glass {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+        section { padding: 8rem 0; position: relative; }
+
+        /* --- NAV --- */
+        nav.main-nav {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 1200px; padding: 1rem 2.5rem;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 1000; border-radius: 16px;
+        }
+        .logo { font-size: 1.5rem; font-weight: 700; letter-spacing: -1px; }
+        .nav-links { display: flex; gap: 2rem; align-items: center; }
+        .nav-links a {
+            text-decoration: none; color: var(--text-muted); font-size: 0.9rem;
+            transition: 0.3s; position: relative;
+        }
+        .nav-links a:hover { color: #fff; }
+        .menu-btn { display: none; color: white; font-size: 1.5rem; cursor: pointer; }
+
+        /* --- COMPONENTS --- */
+        .btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 1rem 2.5rem; border-radius: 50px;
+            text-decoration: none; font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative; overflow: hidden; z-index: 1;
+        }
+        .btn-primary { border: 1px solid var(--primary); color: var(--primary); }
+        .btn-primary:hover { color: #000; box-shadow: 0 0 25px var(--accent-glow); }
+        .btn-primary::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 0; height: 100%;
+            background: var(--primary); transition: 0.4s; z-index: -1;
+        }
+        .btn-primary:hover::before { width: 100%; }
+
+        .hero { height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; flex-direction: column; }
+        .hero h1 { font-size: clamp(3rem, 8vw, 6rem); line-height: 1.1; margin-bottom: 1rem; }
+        .typewriter { font-size: clamp(1.2rem, 3vw, 2rem); color: var(--primary); font-family: 'Space Grotesk', monospace; height: 40px; margin-bottom: 2rem; }
+
+        .skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; }
+        .skill-card { padding: 2.5rem; border-radius: 20px; transition: 0.4s; position: relative; overflow: hidden; border: 1px solid var(--card-border); }
+        .tag { padding: 5px 15px; border-radius: 20px; font-size: 0.8rem; background: rgba(255,255,255,0.05); }
+
+        .timeline { position: relative; max-width: 800px; margin: 0 auto; }
+        .timeline::before { content: ''; position: absolute; left: 0; top: 0; width: 2px; height: 100%; background: linear-gradient(180deg, var(--primary), transparent); }
+        .timeline-item { margin-left: 2rem; margin-bottom: 3rem; position: relative; }
+        .timeline-dot { position: absolute; left: -2.6rem; top: 0; width: 20px; height: 20px; background: var(--bg-color); border: 2px solid var(--primary); border-radius: 50%; }
+
+        .project-row { display: flex; align-items: center; gap: 4rem; margin-bottom: 6rem; }
+        .project-row:nth-child(even) { flex-direction: row-reverse; }
+        .project-visual { flex: 1; height: 350px; border-radius: 20px; overflow: hidden; border: 1px solid var(--card-border); }
+        .project-visual img { width: 100%; height: 100%; object-fit: cover; }
+        .project-content { flex: 0.8; }
+
+        .cta-box { text-align: center; padding: 5rem 2rem; border-radius: 30px; border: 1px solid var(--card-border); }
+
+        @media (max-width: 768px) {
+            .nav-links { position: fixed; top: 0; right: -100%; width: 70%; height: 100vh; background: #050505; flex-direction: column; justify-content: center; transition: 0.4s; }
+            .nav-links.active { right: 0; }
+            .menu-btn { display: block; }
+            .project-row { flex-direction: column !important; }
+        }
+        
+        .reveal { opacity: 0; transform: translateY(30px); transition: 1s all ease; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+    <div id="scroll-progress"></div>
+    <div id="cursor-dot"></div>
+    <div id="cursor-outline"></div>
+
+    <canvas id="canvas-container"></canvas>
+
+    <nav class="glass main-nav">
+        <div class="logo">Murali<span style="color:var(--primary)">.Data</span></div>
+        <div class="nav-links">
+            <a href="#about">About</a>
+            <a href="#skills">Expertise</a>
+            <a href="#experience">Journey</a>
+            <a href="#projects">Work</a>
+            <a href="#contact">Contact</a>
+            <div class="music-controls" id="music-toggle" style="color: var(--primary); cursor: pointer; font-size: 1.1rem; padding-left: 10px;">
+                <i class="fas fa-volume-mute" id="music-icon"></i>
+            </div>
+        </div>
+        <div class="menu-btn"><i class="fas fa-bars"></i></div>
+    </nav>
+
+    <audio id="bg-music" loop muted>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3" type="audio/mpeg">
+    </audio>
+
+    <section class="hero">
+        <div class="reveal">
+            <p style="letter-spacing: 3px; color: var(--primary); margin-bottom: 1rem; text-transform: uppercase; font-size: 0.9rem;">WELCOME TO MY PORTFOLIO</p>
+            <h1>Sai Sundar Murali Sala</h1>
+            <div class="typewriter"><span id="typing-text"></span><span class="cursor-blink">|</span></div>
+            <p>Translating complex patterns into actionable business intelligence.</p>
+            <div style="margin-top: 2rem;">
+                <a href="#projects" class="btn btn-primary">View Projects <i class="fas fa-arrow-down"></i></a>
+                <a href="mailto:saisundarmurali92@gmail.com" class="btn" style="color: #fff; margin-left: 1rem;">Contact Me</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="container">
+        <div class="glass" style="padding: 3rem; border-radius: 20px; display: flex; align-items: center; gap: 3rem; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 300px;" class="reveal">
+                <h2 style="margin-bottom: 1.5rem;">The <span class="gradient-text">Human</span> Behind the Data</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1rem;">
+                    I am a B.Tech Computer Science graduate with a relentless curiosity for the "why" behind the numbers. My journey isn't just about writing code; it's about solving puzzles.
+                </p>
+                <p style="color: var(--text-muted);">
+                    From analyzing telecom churn rates to detecting fake news using NLP, I build models that don't just predict the future—they help shape it.
+                </p>
+            </div>
+            <div style="flex: 0.5; min-width: 250px; text-align: center;" class="reveal">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                    <div><h3 style="font-size: 2.5rem; color: var(--primary);">2</h3><small style="color: var(--text-muted);">Key Projects</small></div>
+                    <div><h3 style="font-size: 2.5rem; color: var(--secondary);">3+</h3><small style="color: var(--text-muted);">Certifications</small></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="skills" class="container">
+        <h2 class="section-title reveal">Technical <span class="gradient-text">Arsenal</span></h2>
+        <div class="skills-grid">
+            <div class="skill-card glass reveal">
+                <i class="fas fa-brain" style="font-size: 2rem; color: var(--primary); margin-bottom: 1rem;"></i>
+                <h3>Machine Learning</h3>
+                <div class="skill-tags" style="margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <span class="tag">Scikit-learn</span><span class="tag">TensorFlow</span><span class="tag">Regression</span>
+                </div>
+            </div>
+            <div class="skill-card glass reveal">
+                <i class="fas fa-code-branch" style="font-size: 2rem; color: var(--secondary); margin-bottom: 1rem;"></i>
+                <h3>Data Analysis</h3>
+                <div class="skill-tags" style="margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <span class="tag">Python</span><span class="tag">Pandas</span><span class="tag">SQL</span>
+                </div>
+            </div>
+            <div class="skill-card glass reveal">
+                <i class="fas fa-chart-pie" style="font-size: 2rem; color: #e94560; margin-bottom: 1rem;"></i>
+                <h3>Visualization</h3>
+                <div class="skill-tags" style="margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <span class="tag">Matplotlib</span><span class="tag">Seaborn</span><span class="tag">Streamlit</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="experience" class="container">
+        <h2 class="section-title reveal">My <span class="gradient-text">Timeline</span></h2>
+        <div class="timeline">
+            <div class="timeline-item reveal">
+                <div class="timeline-dot"></div>
+                <span class="timeline-date">Nov 2024 - Jan 2025</span>
+                <h3>Data Science Intern</h3>
+                <p style="color: #fff;">AI Variant, Excelr Hyderabad</p>
+                <p style="color: var(--text-muted); font-size: 0.95rem;">Engineered NLP models and optimized preprocessing pipelines.</p>
+            </div>
+            <div class="timeline-item reveal">
+                <div class="timeline-dot"></div>
+                <span class="timeline-date">2020 - 2024</span>
+                <h3>B.Tech Computer Science</h3>
+                <p style="color: #fff;">BVC College of Engineering</p>
+                <p style="color: var(--text-muted); font-size: 0.95rem;">Graduated with 7.0 GPA.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="projects" class="container">
+        <h2 class="section-title reveal">Selected <span class="gradient-text">Works</span></h2>
+        <div class="project-row reveal">
+            <div class="project-visual"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1170&q=80" alt="Churn"></div>
+            <div class="project-content">
+                <span class="project-tech">Python • Scikit-learn • SMOTE</span>
+                <h3>Telecom Churn Prediction</h3>
+                <p style="color: var(--text-muted);">Achieved 85% Accuracy using Random Forest.</p>
+            </div>
+        </div>
+        <div class="project-row reveal">
+            <div class="project-visual"><img src="https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1170&q=80" alt="News"></div>
+            <div class="project-content">
+                <span class="project-tech">NLP • TF-IDF • PassiveAggressive</span>
+                <h3>Real vs. Fake News Analysis</h3>
+                <p style="color: var(--text-muted);">Utilized TF-IDF Vectorization for high-speed learning.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="container">
+        <div class="cta-box reveal">
+            <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">Ready to collaborate?</h2>
+            <a href="mailto:saisundarmurali92@gmail.com" class="btn btn-primary" style="font-size: 1.2rem;">saisundarmurali92@gmail.com</a>
+            <div style="margin-top: 3rem; display: flex; justify-content: center; gap: 2rem; font-size: 1.5rem;">
+                <a href="#"><i class="fab fa-linkedin"></i></a>
+                <a href="#"><i class="fab fa-github"></i></a>
+            </div>
+            <p style="margin-top: 2rem; color: var(--text-muted); font-size: 0.8rem;">&copy; 2025 Sai Sundar Murali Sala. Hyderabad, India.</p>
+        </div>
+    </section>
+
+    <script>
+        // --- 1. MOUSE TRACKING & CUSTOM CURSOR ---
+        const cursorDot = document.getElementById("cursor-dot");
+        const cursorOutline = document.getElementById("cursor-outline");
+        let mouse = { x: null, y: null, radius: 200 }; // Slightly larger attraction radius
+
+        window.addEventListener("mousemove", (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            
+            cursorDot.style.left = `${e.clientX}px`;
+            cursorDot.style.top = `${e.clientY}px`;
+            cursorOutline.animate({
+                left: `${e.clientX}px`,
+                top: `${e.clientY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        // --- 2. NEURAL NETWORK WITH ENHANCED GREEN ---
+        const canvas = document.getElementById('canvas-container');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            init();
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                // REDUCED SPEED: Changed from 0.8 to 0.4
+                this.vx = (Math.random() - 0.5) * 0.4; 
+                this.vy = (Math.random() - 0.5) * 0.4;
+                // REDUCED SIZE: Changed from 3 to 1.5
+                this.size = 1.5; 
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+
+                if (mouse.x !== null && mouse.y !== null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < mouse.radius) {
+                        let force = (mouse.radius - distance) / mouse.radius;
+                        // REDUCED ATTRACTION SPEED: Changed from 0.08 to 0.04
+                        this.x += dx * force * 0.04; 
+                        this.y += dy * force * 0.04;
+                    }
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = 'rgba(0, 242, 96, 0.8)'; // Much brighter green
+                ctx.shadowBlur = 10; // Added glow to dots
+                ctx.shadowColor = '#00f260';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0; // Reset shadow for lines
+            }
+        }
+
+        function init() {
+            particles = [];
+            let density = (window.innerWidth * window.innerHeight) / 12000;
+            for (let i = 0; i < density; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.update();
+                p.draw();
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = p.x - particles[j].x;
+                    const dy = p.y - particles[j].y;
+                    const d = Math.sqrt(dx * dx + dy * dy);
+                    if (d < 150) { // Increased line length
+                        ctx.strokeStyle = `rgba(0, 242, 96, ${0.4 - d / 400})`; // More opaque lines
+                        ctx.lineWidth = 1.2; // Thicker lines
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(animate);
+        }
+
+        // --- 3. UI LOGIC ---
+        const words = ["Data Scientist", "ML Engineer", "Python Developer"];
+        let wordIdx = 0, charIdx = 0, isDel = false;
+
+        function type() {
+            const current = words[wordIdx];
+            const target = document.getElementById('typing-text');
+            if(!target) return;
+            target.textContent = isDel ? current.substring(0, charIdx - 1) : current.substring(0, charIdx + 1);
+            charIdx = isDel ? charIdx - 1 : charIdx + 1;
+            let speed = isDel ? 50 : 100;
+            if (!isDel && charIdx === current.length) { isDel = true; speed = 2000; }
+            else if (isDel && charIdx === 0) { isDel = false; wordIdx = (wordIdx + 1) % words.length; speed = 500; }
+            setTimeout(type, speed);
+        }
+
+        const reveal = () => {
+            document.querySelectorAll('.reveal').forEach(el => {
+                if(el.getBoundingClientRect().top < window.innerHeight - 100) el.classList.add('active');
+            });
+        };
+
+        window.addEventListener('scroll', () => {
+            reveal();
+            const progress = document.getElementById('scroll-progress');
+            if(progress) progress.style.width = (window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100) + '%';
+        });
+
+        const bgMusic = document.getElementById('bg-music');
+        const musicToggle = document.getElementById('music-toggle');
+        const musicIcon = document.getElementById('music-icon');
+        if(musicToggle) {
+            musicToggle.addEventListener('click', () => {
+                if (bgMusic.muted) {
+                    bgMusic.muted = false; bgMusic.play();
+                    musicIcon.classList.replace('fa-volume-mute', 'fa-volume-up');
+                } else {
+                    bgMusic.muted = true;
+                    musicIcon.classList.replace('fa-volume-up', 'fa-volume-mute');
+                }
+            });
+        }
+
+        document.querySelector('.menu-btn').addEventListener('click', () => {
+            document.querySelector('.nav-links').classList.toggle('active');
+        });
+
+        window.addEventListener('resize', resize);
+        resize();
+        animate();
+        type();
+        reveal();
+    </script>
+</body>
+</html>
